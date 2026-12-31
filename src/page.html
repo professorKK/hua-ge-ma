@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#b4e39a" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; media-src blob:; base-uri 'none'; form-action 'none'"
+    />
+    <title>画个码 · 手绘二维码工作室</title>
+    <link rel="icon" href="data:image/svg+xml;base64,{{logo}}" />
+    <style>
+      {{css}}
+    </style>
+  </head>
+  <body>
+    <div class="desk">
+      <header>
+        <div class="brand" lang="zh-CN">
+          <img alt="" width="47" height="47" src="data:image/svg+xml;base64,{{logo}}" />
+          <h1>画个码</h1>
+        </div>
+        <div class="statusRow"><button class="bare" id="status" data-state="wait" disabled>
+          <span id="statusIcon"></span><span id="report" aria-live="polite">正在检测</span>
+        </button>
+        <button id="language" type="button">EN</button></div>
+      </header>
+      <main>
+        <section class="form" aria-label="编辑二维码">
+          <div class="fields">
+            <div class="field">
+              <label for="content">链接</label>
+              <input
+                id="content"
+                type="text"
+                inputmode="url"
+                enterkeyhint="done"
+                value="https://example.com"
+                placeholder="粘贴链接"
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                maxlength="1800"
+              />
+              <button class="clear" type="button" data-clears="content" aria-label="清空链接">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 4.500q8 7 16 15.500M20 4q-9 7-16 16" />
+                </svg>
+              </button>
+              <svg class="rule" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
+                <path class="good" d="M0 3.500C22 2 40 4.200 62 3S90 2.500 100 3.400" />
+                <path
+                  class="bad"
+                  d="M0 3q2-5 4 0t4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0"
+                />
+              </svg>
+            </div>
+            <div class="field">
+              <label for="caption">文字</label>
+              <input
+                id="caption"
+                type="text"
+                maxlength="60"
+                enterkeyhint="done"
+                autocomplete="off"
+                placeholder="Hi visit example.com"
+                spellcheck="false"
+              />
+              <button class="clear" type="button" data-clears="caption" aria-label="清空文字">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 4.500q8 7 16 15.500M20 4q-9 7-16 16" />
+                </svg>
+              </button>
+              <svg class="rule" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
+                <path class="good" d="M0 2.800C18 4 44 2.200 58 3.200S86 3.800 100 2.600" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="pens looks">
+            <span id="styleLabel">风格</span>
+            <div class="choices" role="radiogroup" aria-labelledby="styleLabel">
+              <label
+                ><input type="radio" name="look" data-style="doodle" value="doodle" /><span>涂鸦</span
+                ><svg class="ring" viewBox="0 0 106 44" aria-hidden="true">
+                  <path
+                    pathLength="1"
+                    d="M84 5C52-1 8 4 4 21 1 38 40 42 70 39 98 36 107 24 101 14 95 5 78 3 62 5"
+                  /></svg></label
+              ><label
+                ><input type="radio" name="look" data-style="icons" value="icons" /><span>图标</span
+                ><svg class="ring" viewBox="0 0 106 44" aria-hidden="true">
+                  <path
+                    pathLength="1"
+                    d="M84 5C52-1 8 4 4 21 1 38 40 42 70 39 98 36 107 24 101 14 95 5 78 3 62 5"
+                  /></svg
+              ></label>
+            </div>
+          </div>
+        </section>
+        <section class="viewer" aria-label="二维码预览">
+          <div class="paper" id="paper" data-past="0">
+            <div class="under" aria-hidden="true"></div>
+            <div class="under" aria-hidden="true"></div>
+            <div id="sheet" aria-busy="true">
+              <div id="art" role="img" aria-label="手绘二维码"></div>
+              <div id="pending" role="status">
+                <span id="mascot"></span><span id="notice">正在画码…</span
+                ><button id="fallback" hidden class="outline">切换到标准码</button>
+              </div>
+            </div>
+            <div class="tape"></div>
+            <svg
+              class="sparks"
+              viewBox="0 0 72 87"
+              aria-hidden="true"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path fill="var(--fill)" d="M44 8Q44 29 63 32Q44 36 40 57Q40 37 21 34Q40 29 44 8Z" />
+              <path d="M17 54Q18 65 28 66Q17 68 16 80Q15 68 5 67Q15 64 17 54Z" fill="#fff" />
+              <path d="M12 12L20 21M9 29L4 28M26 12L26 6" fill="none" />
+            </svg>
+            <svg
+              class="curl"
+              viewBox="0 0 100 78"
+              aria-hidden="true"
+              stroke="currentColor"
+              stroke-width="3.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+            >
+              <path d="M5 55C17 77 58 70 53 44C48 20 17 26 25 45C35 66 77 57 89 9M71 20Q87 10 91 6L96 29" />
+            </svg>
+          </div>
+        </section>
+        <div class="actions">
+          <button class="bare" id="undo" disabled title="撤销" aria-label="撤销"><i data-i="undo"></i>返回</button>
+          <button class="primary" id="shuffle"><i data-i="shuffle"></i><span>换一张</span></button>
+          <button id="replay" class="bare" disabled><i data-i="replay"></i><span>重播</span></button>
+        </div>
+        <div class="pens inkRow">
+          <span id="inkLabel">墨水</span>
+          <div class="inks" id="inks" role="radiogroup" aria-labelledby="inkLabel"></div>
+        </div>
+
+        <div class="pens saves">
+          <span id="saveLabel">保存</span>
+          <div id="save" role="group" aria-labelledby="saveLabel">
+            <button id="png" disabled>PNG<small>图片</small></button>
+            <button id="svg" disabled>SVG<small>矢量</small></button>
+            <button id="video" hidden disabled><span>MP4</span><small>视频</small></button>
+          </div>
+        </div>
+        <div class="tools">
+          <button id="share" disabled hidden><i data-i="share"></i>分享</button>
+        </div>
+      </main>
+    </div>
+    <dialog id="dialog" aria-labelledby="dialogTitle">
+      <div class="dialogHead">
+        <h2 id="dialogTitle"></h2>
+        <button id="close" class="bare square" aria-label="关闭"><i data-i="x"></i></button>
+      </div>
+      <template id="licenses">{{licenses}}</template>
+      <section id="verification" hidden>
+        <div class="checked"><i data-i="check"></i>以下 5 种情况下均读回了原文</div>
+        <p id="decoded"></p>
+        <div id="checks"></div>
+        <p>检测使用本地 jsQR 模拟。屏幕反光、打印质量和相机不同都会影响扫码，使用前请拿手机试扫。</p>
+      </section>
+      <section id="encoding" hidden>
+        <p id="filmText">正在导出绘制过程…</p>
+        <progress max="1" value="0"></progress>
+        <p>请保持窗口可见。关闭对话框可取消导出。</p>
+      </section>
+    </dialog>
+    <div class="toast" role="status" hidden></div>
+    <script id="hanzi" type="application/json">
+      {{hanzi}}
+    </script>
+    <script id="welcome" type="application/json">
+      {{welcome}}
+    </script>
+    <script id="worker" type="text/plain">
+      {{worker}}
+    </script>
+    <script>
+      {{app}}
+    </script>
+  </body>
+</html>
