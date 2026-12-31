@@ -29,7 +29,18 @@
       </header>
       <main>
         <section class="form" aria-label="编辑二维码">
-          <div class="fields">
+          <div class="modes">
+            <button class="bare" id="linkMode" aria-pressed="true"><i data-i="link"></i>链接</button>
+            <button class="bare" id="wifiMode" aria-pressed="false"><i data-i="wifi"></i>Wi-Fi</button>
+          </div>
+          <div id="wifiFields" hidden>
+            <div><label for="ssid">网络名称</label><input id="ssid" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="输入 Wi-Fi 名称"><button class="bare" id="clearSsid" aria-label="清空网络名称" data-i="x"></button></div>
+            <div id="passwordRow"><label for="wifiPass">密码</label><input type="password" id="wifiPass" autocomplete="new-password" autocapitalize="none" spellcheck="false" placeholder="输入 Wi-Fi 密码"><button class="bare" id="reveal" aria-label="显示密码" aria-pressed="false" data-i="eye"></button></div>
+            <div><label for="security">加密方式</label><select id="security"><option value="WPA">WPA / WPA2</option><option value="nopass">无密码</option></select></div>
+            <div><label for="wifiLabel">手绘文字</label><input id="wifiLabel" maxlength="60" placeholder="WiFi" autocomplete="off"><button class="bare" id="clearWifiLabel" aria-label="清空文字" data-i="x"></button></div>
+            <small><i data-i="lock"></i><span id="wifiTip"></span></small>
+          </div>
+          <div class="fields" id="linkFields">
             <div class="field">
               <label for="content">链接</label>
               <input
@@ -108,7 +119,7 @@
             <div id="sheet" aria-busy="true">
               <div id="art" role="img" aria-label="手绘二维码"></div>
               <div id="pending" role="status">
-                <span id="mascot"></span><span id="notice">正在画码…</span
+                <span id="mascot"></span><strong id="networkName" hidden></strong><span id="notice">正在画码…</span
                 ><button id="fallback" hidden class="outline">切换到标准码</button>
               </div>
             </div>

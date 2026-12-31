@@ -1,6 +1,11 @@
 import { motifs } from './motifs.js';
 
 const paths = {
+  wifi: 'M2 8Q12 0 22 8 M5.5 12Q12 6.5 18.5 12 M9 16Q12 13 15 16 M12 20h.1',
+  link: 'M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2 M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
+  eye: 'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 0-6 0a3 3 0 1 0 6 0',
+  lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 15v2',
+  qr: 'M3 3h6v6H3z M15 3h6v6h-6z M3 15h6v6H3z M15 15h3v3h3v3 M15 21h.1 M21 15h.1',
   x: 'M5 5l14 14M5 19 19 5',
   check: 'M5 12l4 4L19 6',
   wait: 'M21.5 12a9.5 9.5 0 1 1-9.5-9.5',

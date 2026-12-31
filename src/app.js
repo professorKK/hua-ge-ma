@@ -7,9 +7,12 @@ import { generate, svgOf, cancelWork, validate, initialVersion, picture, checkIn
 import { SIDE, play, method, film } from './runtime/film.js';
 import { canvas, raster } from './runtime/scan-check.js';
 
+import { wifiText } from './wifi.js';
+
 const $ = (id) => document.getElementById(id);
 const controls = ['replay', 'png', 'svg', 'video', 'share'];
 const state = {
+  wifi: false,
   look: 'doodle',
   ink: INKS.绿色,
   verified: false,
@@ -21,6 +24,18 @@ const state = {
   history: [],
 };
 function preset() {
+  if (state.wifi) {
+    const raw = $('ssid').value;
+    const typed = $('wifiLabel').value;
+    return {
+      raw,
+      typed,
+      text: wifiText(raw, $('wifiPass').value, $('security').value),
+      label: typed.trim() || 'WiFi',
+      look: state.look,
+      ink: state.ink,
+    };
+  }
   const raw = $('content').value;
   const typed = $('caption').value;
   const value = raw.trim();
@@ -70,7 +85,7 @@ $('dialog').onclick = (e) => {
 };
 $('status').onclick = () => {
   if (!state.shown || state.busy) return;
-  $('decoded').textContent = state.shown.text;
+  $('decoded').textContent = state.wifi ? 'Wi-Fi · ' + state.shown.raw : state.shown.text;
   $('checks').innerHTML = ['清晰图', '缩小图', '低分辨率', '轻微模糊', '倾斜与低对比度']
     .map((label) => '<span>' + icon('check') + t(label) + '</span>')
     .join('');
@@ -86,7 +101,8 @@ function sync(spec = state.shown ?? preset()) {
   const plain = state.look === 'plain',
     ready = !!state.shown && !state.busy;
   $('caption').disabled = plain;
-  $('caption').placeholder = plain ? t('标准码不显示文字') : spec.suggestion;
+  $('wifiLabel').disabled = $('clearWifiLabel').disabled = plain;
+  if (!state.wifi) $('caption').placeholder = plain ? t('标准码不显示文字') : spec.suggestion;
   $('content').setAttribute('aria-invalid', String($('status').dataset.state === 'bad' && !!$('content').value));
   document.querySelectorAll('[data-style]').forEach((b) => (b.checked = b.value === state.look));
   applyInk(state.ink, state.look);
@@ -97,8 +113,10 @@ function sync(spec = state.shown ?? preset()) {
   for (const id of controls) $(id).disabled = !ready || (!state.verified && id !== 'replay');
   $('video').hidden = plain || !videoMethod;
   $('undo').disabled = state.history.length <= (ready ? 1 : 0);
-  $('shuffle').disabled = state.busy || !$('content').value.trim();
-  message($('shuffle').querySelector('span'), state.busy ? '正在画码…' : '换一张');
+  const draft = state.wifi && !state.shown;
+  $('shuffle').disabled = state.busy || (state.wifi ? !wifiReady() : !$('content').value.trim());
+  $('shuffle').querySelector('i').innerHTML = icon(draft ? 'qr' : 'shuffle');
+  message($('shuffle').querySelector('span'), state.busy ? '正在画码…' : draft ? '生成二维码' : '换一张');
 }
 function stop() {
   state.scene++;
@@ -107,8 +125,8 @@ function stop() {
   message($('replay').querySelector('span'), '重播');
 }
 function setSpec(entry) {
-  $('content').value = entry.raw;
-  $('caption').value = entry.typed;
+  $(state.wifi ? 'ssid' : 'content').value = entry.raw;
+  $(state.wifi ? 'wifiLabel' : 'caption').value = entry.typed;
   state.ink = entry.ink;
   state.look = entry.look;
 }
@@ -161,7 +179,7 @@ function problem(text, fallback = false) {
   $('mascot').innerHTML = motif('cloud');
   $('fallback').hidden = !fallback;
   $('pending').hidden = false;
-  status('bad', $('content').value.trim() ? '尚未生成' : '等待输入');
+  status('bad', state.wifi || $('content').value.trim() ? '尚未生成' : '等待输入');
   sync();
 }
 function interrupt(direction) {
@@ -173,6 +191,10 @@ function interrupt(direction) {
   return release;
 }
 function update({ delay = 0, first = false, mask, turn = false } = {}) {
+  if (state.wifi && !wifiReady()) return draftWifi();
+  if (state.wifi) revealPassword(false);
+  $('pending').classList.remove('network');
+  $('networkName').hidden = true;
   const release = interrupt(turn ? 1 : 0);
   const version = state.generation;
   const live = () => state.generation === version;
@@ -187,7 +209,11 @@ function update({ delay = 0, first = false, mask, turn = false } = {}) {
   status('wait', '正在检测');
   sync(spec);
   const prepared = validate(spec);
-  if (prepared.problem) return problem(prepared.problem, prepared.fallback);
+  if (prepared.problem)
+    return problem(
+      state.wifi && prepared.fallback ? '网络信息较长，请使用标准码。' : prepared.problem,
+      prepared.fallback,
+    );
   let opening;
   let versionHint;
   if (release && spec.look !== 'plain') {
@@ -216,6 +242,92 @@ function update({ delay = 0, first = false, mask, turn = false } = {}) {
     }
   }, delay);
 }
+function wifiReady() {
+  const name = $('ssid').value;
+  return (
+    name.length > 0 &&
+    new TextEncoder().encode(name).length <= 32 &&
+    ($('security').value === 'nopass' || !!$('wifiPass').value)
+  );
+}
+function revealPassword(visible) {
+  $('wifiPass').type = visible ? 'text' : 'password';
+  $('reveal').setAttribute('aria-pressed', String(visible));
+}
+function draftWifi() {
+  interrupt(0);
+  state.shown = null;
+  state.history = [];
+  state.busy = state.verified = false;
+  if (state.look === 'plain') state.look = 'doodle';
+  const open = $('security').value === 'nopass';
+  $('passwordRow').hidden = open;
+  if (open) {
+    $('wifiPass').value = '';
+    revealPassword(false);
+  }
+  message($('wifiTip'), open ? '开放网络，无需密码即可加入' : '二维码含密码，请只分享给信任的人');
+  $('art').replaceChildren();
+  $('pending').classList.add('network');
+  $('pending').hidden = false;
+  $('fallback').hidden = true;
+  $('mascot').innerHTML = icon('wifi');
+  $('networkName').hidden = false;
+  $('networkName').textContent = $('ssid').value || 'Wi-Fi';
+  const long = new TextEncoder().encode($('ssid').value).length > 32;
+  const hint = long
+    ? '网络名称不能超过 32 字节'
+    : !$('ssid').value
+      ? '输入 Wi-Fi 名称'
+      : !wifiReady()
+        ? '输入 Wi-Fi 密码'
+        : '点击「生成二维码」预览';
+  message($('notice'), hint);
+  $('ssid').setCustomValidity(long ? t(hint) : '');
+  status('idle', '待生成');
+  sync();
+}
+function switchMode(wifi) {
+  if (state.wifi === wifi) return;
+  state.wifi = wifi;
+  state.history = [];
+  state.shown = null;
+  if (state.look === 'plain') state.look = 'doodle';
+  document.body.classList.toggle('wifi', wifi);
+  $('wifiMode').setAttribute('aria-pressed', String(wifi));
+  $('linkMode').setAttribute('aria-pressed', String(!wifi));
+  $('wifiFields').hidden = !wifi;
+  $('linkFields').hidden = wifi;
+  revealPassword(false);
+  if (wifi) draftWifi();
+  else {
+    $('wifiPass').value = '';
+    update({ first: true });
+  }
+}
+$('wifiMode').onclick = () => switchMode(true);
+$('linkMode').onclick = () => switchMode(false);
+$('reveal').onclick = () => revealPassword($('wifiPass').type === 'password');
+$('security').onchange = draftWifi;
+for (const id of ['ssid', 'wifiPass', 'wifiLabel']) {
+  $(id).oninput = draftWifi;
+  $(id).onkeydown = (e) => {
+    if (e.key === 'Enter' && !e.isComposing && wifiReady()) {
+      $(id).blur();
+      $('shuffle').click();
+    }
+  };
+}
+for (const [button, id] of [
+  ['clearSsid', 'ssid'],
+  ['clearWifiLabel', 'wifiLabel'],
+]) {
+  $(button).onclick = () => {
+    $(id).value = '';
+    draftWifi();
+    $(id).focus();
+  };
+}
 function undo() {
   if ($('undo').disabled) return;
   interrupt(-1);
@@ -224,7 +336,10 @@ function undo() {
 }
 $('undo').onclick = undo;
 $('shuffle').onclick = () =>
-  update({ turn: true, mask: state.look === 'plain' ? ((state.shown?.art.mask ?? 0) + 1) % 8 : undefined });
+  update({
+    turn: !!state.shown,
+    mask: state.look === 'plain' ? ((state.shown?.art.mask ?? 0) + 1) % 8 : undefined,
+  });
 for (const id of ['content', 'caption']) {
   $(id).oninput = (e) => update({ delay: e.isComposing ? 1150 : 370 });
   $(id).oncompositionend = () => update({ delay: 260 });
@@ -246,6 +361,7 @@ for (const button of document.querySelectorAll('[data-clears]')) {
 function style(look) {
   if (look === state.look) return;
   state.look = look;
+  if (state.wifi && !state.shown && look !== 'plain') return draftWifi();
   update({ turn: true });
 }
 document.querySelectorAll('[data-style]').forEach((button) => (button.onchange = () => style(button.value)));
