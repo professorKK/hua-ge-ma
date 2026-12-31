@@ -1,6 +1,8 @@
-![画个码](preview.png)
-
 # 画个码 · Ink QR
+
+**[在线预览](https://www.haloxixihaha.cc.cd/)**
+
+[![画个码](preview.png)](https://www.haloxixihaha.cc.cd/)
 
 双击 `index.html` 即可使用，建议用 Chrome 或 Edge 打开。Linux 桌面也可在项目目录执行 `./run.sh`。成品已内嵌绘图引擎、字形、二维码编码器、扫码器和视频封装库，离线可用。
 
